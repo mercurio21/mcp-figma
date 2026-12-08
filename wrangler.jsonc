@@ -3,6 +3,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "BRIDGE", "class_name": "Bridge" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bridge"] }],
   "observability": {
     "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
   }

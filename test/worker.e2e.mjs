@@ -25,7 +25,7 @@ after(() => { try { process.kill(-dev.pid); } catch {} });
 test('initialize + tools/list without token', async () => {
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
   assert.equal(init.json.result.serverInfo.name, 'figma');
-  assert.equal((await rpc('tools/list')).json.result.tools.length, 8);
+  assert.equal((await rpc('tools/list')).json.result.tools.length, 18);
 });
 test('tool call without token returns BYOK hint', async () => {
   const r = await rpc('tools/call', { name: 'whoami', arguments: {} });
@@ -36,4 +36,23 @@ test('fake token reaches Figma and is rejected by Figma', async () => {
   const r = await rpc('tools/call', { name: 'whoami', arguments: {} }, { 'x-api-key': 'figd_fake' });
   assert.equal(r.json.result.isError, true);
   assert.match(r.json.result.content[0].text, /Figma API (403|401)/);
+});
+
+test('design_status without plugin explains how to connect', async () => {
+  const r = await rpc('tools/call', { name: 'design_status', arguments: {} }, { 'x-api-key': 'figd_e2e' });
+  assert.equal(r.json.result.isError, true);
+  assert.match(r.json.result.content[0].text, /Hermes Bridge/);
+});
+test('design_create reaches a connected plugin and the answer comes back', async () => {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/bridge`, ['figma-mcp', 'tok.figd_e2e']);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); ws.send(JSON.stringify({ id: m.id, result: { echoed: m.method, nodes: m.params.nodes } })); };
+  const r = await rpc('tools/call', { name: 'design_create', arguments: { nodes: [{ type: 'FRAME', name: 'Hero' }] } }, { 'x-api-key': 'figd_e2e' });
+  ws.close();
+  assert.equal(r.json.result.isError, undefined);
+  assert.deepEqual(JSON.parse(r.json.result.content[0].text), { echoed: 'create', nodes: [{ type: 'FRAME', name: 'Hero' }] });
+});
+test('another token does not see that plugin', async () => {
+  const r = await rpc('tools/call', { name: 'design_status', arguments: {} }, { 'x-api-key': 'figd_other' });
+  assert.equal(r.json.result.isError, true);
 });

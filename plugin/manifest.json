@@ -1,0 +1,13 @@
+{
+  "name": "Hermes Bridge",
+  "id": "1584920000000000001",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["https://mcp-figma.camarilla.workers.dev", "wss://mcp-figma.camarilla.workers.dev"],
+    "reasoning": "Connects to the mcp-figma Worker so the agent can design in this file."
+  }
+}

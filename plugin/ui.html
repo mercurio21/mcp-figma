@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font: 12px Inter, system-ui, sans-serif; margin: 12px; color: #222 }
+  input { width: 100%; box-sizing: border-box; padding: 6px; margin: 6px 0 }
+  button { padding: 6px 10px }
+  #st { margin-top: 8px; font-weight: 600 }
+  .ok { color: #0a7d36 } .bad { color: #b3261e }
+</style>
+<div>Figma personal access token (the same one stored on the router):</div>
+<input id="tok" type="password" placeholder="figd_...">
+<button id="go">Connect</button>
+<div id="st" class="bad">Not connected</div>
+<script>
+const HOST = 'wss://mcp-figma.camarilla.workers.dev/bridge';
+let ws, token = '', retry = 0, timer, ping;
+const st = (t, ok) => { const e = document.getElementById('st'); e.textContent = t; e.className = ok ? 'ok' : 'bad'; };
+function connect() {
+  clearTimeout(timer); clearInterval(ping);
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
+  if (!token) return st('Enter a token', false);
+  st('Connecting...', false);
+  ws = new WebSocket(HOST, ['figma-mcp', 'tok.' + token]);
+  ws.onopen = () => { retry = 0; st('Connected. Keep this window open.', true); ping = setInterval(() => ws.send('ping'), 20000); };
+  ws.onmessage = (e) => { if (e.data === 'pong') return; const m = JSON.parse(e.data); parent.postMessage({ pluginMessage: { type: 'rpc', id: m.id, method: m.method, params: m.params } }, '*'); };
+  ws.onclose = () => { clearInterval(ping); st('Disconnected, retrying...', false); timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++)); };
+  ws.onerror = () => {};
+}
+onmessage = (e) => {
+  const m = e.data.pluginMessage; if (!m) return;
+  if (m.type === 'init') { token = m.token; document.getElementById('tok').value = token; if (token) connect(); }
+  if (m.type === 'rpc-result' && ws && ws.readyState === 1) ws.send(JSON.stringify({ id: m.id, result: m.result, error: m.error }));
+};
+document.getElementById('go').onclick = () => {
+  token = document.getElementById('tok').value.trim();
+  parent.postMessage({ pluginMessage: { type: 'save-token', token } }, '*');
+  retry = 0; connect();
+};
+</script>

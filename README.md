@@ -39,3 +39,13 @@ PUT /v1/mcp/server
 ## Tests
 
 `npm test` (unit), `npm run test:e2e` (local workerd via `wrangler dev`). CI also runs `wrangler deploy --dry-run`.
+
+## Designing in Figma (design_* tools)
+
+The Figma REST API cannot edit a canvas, so the agent drives the **Hermes Bridge** plugin (`plugin/`) over a WebSocket. The Worker keeps one Durable Object per token (sha-256 of the token as the name); it holds the plugin's socket and relays calls from the MCP tools.
+
+Install (once): Figma desktop → Plugins → Development → **Import plugin from manifest…** → `plugin/manifest.json`. Then, in the file you want to work on: Plugins → Development → **Hermes Bridge**, paste the same token, Connect, and keep the plugin window open. The user and the agent now work in the same file; the agent sees `design_selection`, builds with `design_create` / `design_update`, and checks itself with `design_screenshot`.
+
+Tools: `design_status`, `design_read`, `design_selection`, `design_create`, `design_update`, `design_delete`, `design_clone`, `design_select`, `design_pages`, `design_screenshot`.
+
+Limits: edits happen only while the plugin window is open in a Figma tab; one plugin connection per token (a new one replaces the old); calls time out after 45 s; Figma desktop is recommended (a background browser tab throttles the plugin).
